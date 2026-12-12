@@ -1,0 +1,41 @@
+name: Validate Nix packaging
+on:
+  push:
+    paths:
+      - .github/workflows/validate-nix.yml
+      - default.nix
+      - flake.lock
+      - flake.nix
+      - nix/**
+  pull_request:
+    paths:
+      - .github/workflows/validate-nix.yml
+      - default.nix
+      - flake.lock
+      - flake.nix
+      - nix/**
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+      - name: Build stable and Canary
+        run: |
+          nix build .#everywhere-bin --out-link "$RUNNER_TEMP/everywhere-stable"
+          nix build .#everywhere-canary --out-link "$RUNNER_TEMP/everywhere-canary"
+      - name: Verify the launcher and NUR entry point
+        run: |
+          "$RUNNER_TEMP/everywhere-stable/bin/ew" update --help | grep -F 'Everywhere installer'
+          "$RUNNER_TEMP/everywhere-canary/bin/ew" update --help | grep -F 'Everywhere installer'
+          nix eval --impure --expr '
+            let
+              installer = builtins.getFlake (toString ./.);
+              pkgs = installer.inputs.nixpkgs.legacyPackages.x86_64-linux;
+              nur = import ./default.nix { inherit pkgs; };
+            in assert nur.everywhere-bin.outPath == installer.packages.x86_64-linux.everywhere-bin.outPath;
+              nur.everywhere-canary.version
+          '

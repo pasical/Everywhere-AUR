@@ -1,9 +1,26 @@
-# Everywhere-AUR
+# Everywhere-mirror
 
 Event-driven Linux release mirror and maintainer of the existing
 [`everywhere-bin`](https://aur.archlinux.org/packages/everywhere-bin) AUR package.
 The trusted upstream source is **Sylinko/Everywhere**. Both stable and Canary
 releases are supported. No scheduled polling or application rebuild is used.
+
+## Nix packages
+
+The flake publishes `everywhere-bin` (stable and the default) and
+`everywhere-canary` for `x86_64-linux`. It selects each channel from the recorded
+official releases, omits withdrawn tags, and verifies the upstream binary archive
+with the recorded SHA-256. Arch-specific pinning does not select Nix releases.
+
+```sh
+nix profile install github:pasical/Everywhere-mirror#everywhere-bin
+nix profile install github:pasical/Everywhere-mirror#everywhere-canary
+```
+
+Choose one channel per profile. For NixOS or Home Manager, add the flake as an
+input and select `inputs.everywhere.packages.${pkgs.stdenv.hostPlatform.system}.everywhere-bin`
+in `environment.systemPackages` or `home.packages`. The root `default.nix`
+exports the same packages for NUR. NUR listing is handled in the NUR repository.
 
 ## Flow
 
@@ -89,7 +106,8 @@ The workflow's built-in GITHUB_TOKEN gets `contents: write` only for this
 repository's mirror job. Reading the public source needs no extra token.
 
 In **Sylinko/Everywhere** configure secret `EVERYWHERE_AUR_DISPATCH_TOKEN`: a
-fine-grained PAT restricted to **Everywhere-AUR**, with **Actions: write**.
+fine-grained PAT restricted to **Everywhere-mirror**, with **Actions: write**.
+Set the upstream variable `AUR_MIRROR_REPOSITORY` to `pasical/Everywhere-mirror`.
 `aur-publish.yml` uses it to call this repository's workflow_dispatch endpoint.
 The source repository's AUR SSH secrets are no longer used by that notification workflow.
 
@@ -101,7 +119,7 @@ the AUR package, use **Actions → Mirror Linux release and update AUR → Run
 workflow**, enter the exact source tag and uncheck `publish_aur`:
 
 ```sh
-gh workflow run sync-release.yml --repo pasical/Everywhere-AUR \
+gh workflow run sync-release.yml --repo pasical/Everywhere-mirror \
   -f tag=v0.9.0-canary.20261026.1 -f publish_aur=false
 ```
 
