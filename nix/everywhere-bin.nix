@@ -29,6 +29,7 @@
 , libsecret
 , libGL
 , libnotify
+, lttng-ust_2_12
 }:
 
 let
@@ -36,7 +37,7 @@ let
   libraries = [
     stdenv.cc.cc.lib icu openssl zlib fontconfig freetype libx11 libice libsm libxext
     libxcb libxrandr libxrender libxi libxcursor libxkbcommon wayland glib at-spi2-core
-    libsecret libGL libnotify
+    libsecret libGL libnotify lttng-ust_2_12
   ];
 in stdenv.mkDerivation {
   pname = "everywhere-bin";

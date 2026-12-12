@@ -27,10 +27,13 @@ jobs:
         run: |
           nix build .#everywhere-bin --out-link "$RUNNER_TEMP/everywhere-stable"
           nix build .#everywhere-canary --out-link "$RUNNER_TEMP/everywhere-canary"
-      - name: Verify the launcher and NUR entry point
+      - name: Verify a profile installation and both launchers
         run: |
-          "$RUNNER_TEMP/everywhere-stable/bin/ew" update --help | grep -F 'Everywhere installer'
+          nix profile install --profile "$RUNNER_TEMP/profile" .#everywhere-bin
+          "$RUNNER_TEMP/profile/bin/ew" update --help | grep -F 'Everywhere installer'
           "$RUNNER_TEMP/everywhere-canary/bin/ew" update --help | grep -F 'Everywhere installer'
+      - name: Verify the NUR entry point
+        run: |
           nix eval --impure --expr '
             let
               installer = builtins.getFlake (toString ./.);
